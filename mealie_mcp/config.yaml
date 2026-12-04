@@ -1,0 +1,27 @@
+name: Mealie MCP
+version: "0.1.0"
+slug: mealie_mcp
+description: Lets Claude manage your Mealie recipes and meal plans, published over Tailscale Funnel
+url: https://github.com/joshonmars/mealie-mcp
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+options:
+  mealie_url: ""
+  mealie_api_key: ""
+  tailscale_auth_key: ""
+  tailscale_hostname: mealie-mcp
+  secret_path: ""
+  denied_tools: "delete_*,upload_*"
+  log_level: info
+schema:
+  mealie_url: url
+  mealie_api_key: password
+  tailscale_auth_key: password
+  tailscale_hostname: str
+  secret_path: str?
+  denied_tools: str?
+  log_level: list(debug|info|warning|error)
