@@ -1,5 +1,6 @@
-ARG BUILD_FROM
-FROM ${BUILD_FROM}
+# Pinned here rather than via build.yaml, which the Supervisor may override
+# with its own Python-less base image. Multi-arch, so it pulls arm64 on the Green.
+FROM python:3.12-alpine3.21
 
 # Upstream Mealie MCP server (MIT licence, Robert Diao), pinned to a reviewed commit.
 ARG UPSTREAM_REPO=https://github.com/rldiao/mealie-mcp-server

@@ -1,5 +1,5 @@
 name: Mealie MCP
-version: "0.1.0"
+version: "0.1.1"
 slug: mealie_mcp
 description: Lets Claude manage your Mealie recipes and meal plans, published over Tailscale Funnel
 url: https://github.com/joshonmars/mealie-mcp
