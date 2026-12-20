@@ -1,7 +1,7 @@
 name: Mealie MCP
-version: "0.1.1"
+version: "0.2.0"
 slug: mealie_mcp
-description: Lets Claude manage your Mealie recipes and meal plans, published over Tailscale Funnel
+description: Lets Claude manage your Mealie recipes and meal plans, and add to a Home Assistant shopping list, published over Tailscale Funnel
 url: https://github.com/joshonmars/mealie-mcp
 arch:
   - aarch64
@@ -9,12 +9,14 @@ arch:
 init: false
 startup: application
 boot: auto
+homeassistant_api: true
 options:
   mealie_url: ""
   mealie_api_key: ""
   tailscale_auth_key: ""
   tailscale_hostname: mealie-mcp
   secret_path: ""
+  ha_shopping_list: todo.shopping_list
   denied_tools: "delete_*,upload_*"
   log_level: info
 schema:
@@ -23,5 +25,6 @@ schema:
   tailscale_auth_key: password
   tailscale_hostname: str
   secret_path: str?
+  ha_shopping_list: str?
   denied_tools: str?
   log_level: list(debug|info|warning|error)
