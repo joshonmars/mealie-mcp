@@ -38,6 +38,7 @@ In the Tailscale admin console:
 | `tailscale_auth_key` | The `tskey-auth-…` key. |
 | `tailscale_hostname` | The machine name in your tailnet. Defaults to `mealie-mcp`. |
 | `secret_path` | Leave blank and the add-on generates a random one and keeps it. |
+| `ha_shopping_list` | The Home Assistant to-do entity Claude adds shopping items to. Defaults to `todo.shopping_list`. Leave blank to turn the HA list tools off. Only this one entity is reachable. |
 | `denied_tools` | Tool name patterns to remove. The default `delete_*,upload_*` means Claude can add and edit but never delete. |
 | `log_level` | Usually `info`. |
 

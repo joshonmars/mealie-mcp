@@ -20,6 +20,7 @@ TS_STATE_DIR = Path("/data/tailscale")
 TS_SOCKET = "/var/run/tailscale/tailscaled.sock"
 SECRET_FILE = Path("/data/secret_path")
 MCP_PORT = 8765
+HA_API = "http://supervisor/core/api"
 
 log = logging.getLogger("addon")
 
@@ -134,6 +135,67 @@ def remove_denied_tools(server, patterns: list[str]) -> list[str]:
     return removed
 
 
+def add_ha_list_tools(server, entity_id: str) -> None:
+    """Register tools that read and add to one Home Assistant to-do list.
+
+    Uses the Supervisor's Core API proxy, so no HA token needs configuring.
+    Only the one entity in the add-on options can be touched.
+    """
+    import httpx
+
+    token = os.environ.get("SUPERVISOR_TOKEN", "")
+    if not token:
+        log.warning("No SUPERVISOR_TOKEN; Home Assistant list tools not added.")
+        return
+    headers = {"Authorization": f"Bearer {token}"}
+
+    async def call(service: str, data: dict, response: bool = False) -> dict:
+        url = f"{HA_API}/services/todo/{service}"
+        if response:
+            url += "?return_response"
+        async with httpx.AsyncClient(timeout=20) as client:
+            result = await client.post(url, headers=headers, json={"entity_id": entity_id, **data})
+            result.raise_for_status()
+            return result.json() if response else {}
+
+    async def open_items() -> list[str]:
+        body = await call("get_items", {"status": "needs_action"}, response=True)
+        items = body.get("service_response", {}).get(entity_id, {}).get("items", [])
+        return [item.get("summary", "") for item in items]
+
+    @server.tool(
+        name="get_ha_shopping_list",
+        description=f"List the items still to buy on the Home Assistant shopping list ({entity_id}).",
+    )
+    async def get_ha_shopping_list() -> dict:
+        return {"list": entity_id, "items": await open_items()}
+
+    @server.tool(
+        name="add_ha_shopping_list_items",
+        description=(
+            f"Add items to the Home Assistant shopping list ({entity_id}). Pass one short "
+            "string per item, with any quantity in the text, e.g. '500 g beef mince'. "
+            "Items already on the list (same text, ignoring case) are skipped."
+        ),
+    )
+    async def add_ha_shopping_list_items(items: list[str]) -> dict:
+        existing = {name.strip().lower() for name in await open_items()}
+        added, skipped = [], []
+        for raw in items:
+            item = raw.strip()
+            if not item:
+                continue
+            if item.lower() in existing:
+                skipped.append(item)
+                continue
+            await call("add_item", {"item": item})
+            existing.add(item.lower())
+            added.append(item)
+        return {"list": entity_id, "added": added, "skipped_already_on_list": skipped}
+
+    log.info("Added Home Assistant list tools for %s", entity_id)
+
+
 def main() -> None:
     options = load_options()
     level = str(options.get("log_level", "info")).upper()
@@ -158,6 +220,10 @@ def main() -> None:
         log_level=level,
     )
     server = create_server(config)
+
+    ha_list = str(options.get("ha_shopping_list", "")).strip()
+    if ha_list:
+        add_ha_list_tools(server, ha_list)
 
     patterns = [p.strip() for p in str(options.get("denied_tools", "")).split(",") if p.strip()]
     removed = remove_denied_tools(server, patterns)
